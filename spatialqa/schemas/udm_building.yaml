@@ -1,0 +1,36 @@
+table: udm_building
+description: 城市建筑主表 (382,692 行)，含高度、楼层、用途、状态和坐标 (SRID 4326)
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: 建筑唯一标识 (主键)
+    primary_key: true
+  - name: nameenglish
+    type: TEXT
+    description: 建筑英文名称
+  - name: buildingheight
+    type: FLOAT
+    description: 建筑高度 (米)
+  - name: buildingnumberoffloors
+    type: INTEGER
+    description: 楼层数
+  - name: primaryuseengdesc
+    type: TEXT
+    description: 主要用途英文描述
+  - name: physicalstatus
+    type: TEXT
+    description: 建设状态 (existing=现有 / underConstruction=在建 / undefined=未定义 / abandoned=废弃)
+    enum: [existing, underConstruction, undefined, abandoned]
+  - name: distrtictnameeng
+    type: TEXT
+    description: 所属行政区英文名
+  - name: communitynameeng
+    type: TEXT
+    description: 所属社区英文名
+  - name: geom
+    type: GEOMETRY(Point, 4326)
+    description: 建筑中心点 (WGS84)
+sample_queries:
+  - "全市200米以上的楼有哪些"
+  - "在建的商业建筑"

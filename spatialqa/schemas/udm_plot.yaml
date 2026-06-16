@@ -1,0 +1,34 @@
+table: udm_plot
+description: 城市地块主表 (410,487 行)，含状态、用途、面积和边界 (SRID 4326)
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: 地块唯一标识 (主键)
+    primary_key: true
+  - name: plotnumber
+    type: TEXT
+    description: 地块编号
+  - name: status
+    type: TEXT
+    description: 建设状态 (Constructed=已建 / Not Constructed=未建 / Under Construction=在建 / Only Boundary Wall=仅围墙)
+    enum: [Constructed, Not Constructed, Under Construction, Only Boundary Wall]
+  - name: primaryuseengdesc
+    type: TEXT
+    description: 主要用途英文描述
+  - name: calculatedarea
+    type: FLOAT
+    description: 地块面积 (平方米)
+  - name: districteng
+    type: TEXT
+    description: 所属行政区英文名 (全大写+空格, case-insensitive匹配)
+    enum_sample: [YAS ISLAND, KHALIFA CITY, MOHAMED BIN ZAYED CITY, AL SAADIYAT ISLAND, BANI YAS, ZAYED CITY, AL SHAMKHAH, MADINAT AL RIYAD, AL FALAH, SWEIHAN]
+  - name: construction_status
+    type: TEXT
+    description: 施工状态
+  - name: geom
+    type: GEOMETRY(Polygon, 4326)
+    description: 地块边界 (WGS84)
+sample_queries:
+  - "各区域地块统计"
+  - "空置地块面积排名"

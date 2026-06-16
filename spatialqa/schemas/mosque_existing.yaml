@@ -1,0 +1,37 @@
+table: mosque_existing
+description: 现有清真寺 (Existing Mosques)，2704 座，含空间坐标和行政区归属
+database: postgis
+note: "SRID 32640 (UTM 40N). 空间查询用 ST_Transform(geometry, 4326) 转 WGS84"
+columns:
+  - name: gid
+    type: INTEGER
+    description: 记录 ID (主键)
+    primary_key: true
+  - name: districteng
+    type: TEXT
+    description: 所属行政区英文名
+  - name: communityeng
+    type: TEXT
+    description: 所属社区英文名
+  - name: construction_status
+    type: TEXT
+    description: 施工状态
+  - name: liv2_l2_facility_type
+    type: TEXT
+    description: 设施类型 (LIV2 分类)
+  - name: municipalityname
+    type: TEXT
+    description: 所属市政名称
+  - name: x
+    type: FLOAT
+    description: X 坐标 (UTM 40N)
+  - name: y
+    type: FLOAT
+    description: Y 坐标 (UTM 40N)
+  - name: geometry
+    type: GEOMETRY(Point, 32640)
+    description: 空间坐标 (UTM 40N, 需 ST_Transform 转 4326)
+sample_queries:
+  - "全市有多少座清真寺"
+  - "Al Bateen 区有多少座清真寺"
+  - "大清真寺 2km 内有哪些清真寺"

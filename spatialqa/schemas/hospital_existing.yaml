@@ -1,0 +1,37 @@
+table: hospital_existing
+description: 现有医院 (Existing Hospitals)，66 家，含公立/私立、急诊级别
+database: postgis
+note: "SRID 32640 (UTM 40N). 空间查询用 ST_Transform(geometry, 4326) 转 WGS84"
+columns:
+  - name: gid
+    type: INTEGER
+    description: 记录 ID (主键)
+    primary_key: true
+  - name: facility_name_in_english
+    type: TEXT
+    description: 医院英文名称
+  - name: facility_name_in_arabic
+    type: TEXT
+    description: 医院阿文名称
+  - name: is_public
+    type: TEXT
+    description: 是否公立 (Yes/No)
+  - name: emergency_level
+    type: TEXT
+    description: 急诊级别
+  - name: status
+    type: TEXT
+    description: 运营状态
+  - name: liv_district_id
+    type: INTEGER
+    description: "所属行政区 ID. ⚠️ **FK to udm_district.id** (NOT udm_district.districtid). To filter by district name use: JOIN udm_district d ON d.id = hospital_existing.liv_district_id WHERE d.nameenglish = 'UPPERCASE NAME'"
+  - name: geometry
+    type: GEOMETRY(Point, 32640)
+    description: 空间坐标 (UTM 40N)
+join_hints:
+  - "There is NO district name column on this table. To filter by district name, JOIN udm_district on udm_district.id = hospital_existing.liv_district_id (NOT districtid)."
+  - "Alternative: spatial join ST_Contains(udm_district.geom, ST_Transform(hospital_existing.geometry, 4326))"
+sample_queries:
+  - "全市有多少家公立医院"
+  - "有急诊的医院有哪些"
+  - "SHAKHBOUT CITY 区有多少家医院"

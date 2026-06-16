@@ -1,0 +1,55 @@
+table: udm_district
+description: 行政区表 (District)，阿布扎比全市 230+ 行政区，含几何边界。所有 *_existing 表通过 liv_district_id → udm_district.id 关联到此表。
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: "行政区主键 (PostgreSQL auto-increment). ⚠️ **THIS is the FK target** for hospital_existing.liv_district_id, busstop_existing.liv_district_id, pharmacy_existing.liv_district_id, etc. Do NOT join on districtid."
+    primary_key: true
+  - name: districtid
+    type: INTEGER
+    description: 业务编号 (不是 FK target，仅供阿布扎比 GIS 内部标识用)
+  - name: nameenglish
+    type: TEXT
+    description: 英文名称 (UPPERCASE，如 "SHAKHBOUT CITY", "YAS ISLAND", "KHALIFA CITY")
+  - name: namearabic
+    type: TEXT
+    description: 阿拉伯文名称
+  - name: namepopularenglish
+    type: TEXT
+    description: 英文俗称
+  - name: namepopulararabic
+    type: TEXT
+    description: 阿拉伯文俗称
+  - name: municipalityname
+    type: TEXT
+    description: 所属市政名称 (ADM=Abu Dhabi City / AAM=Al Ain City / WRM=Western Region)
+  - name: population
+    type: FLOAT
+    description: 人口数量
+  - name: geom
+    type: GEOMETRY(Geometry, 4326)
+    description: 行政区边界 (WGS84 多边形)，用于空间查询
+join_hints:
+  - "To filter any *_existing facility table by district name, JOIN: ON udm_district.id = <facility>.liv_district_id WHERE udm_district.nameenglish = 'UPPERCASE NAME'"
+  - "udm_district.id ≠ udm_district.districtid. The FK from facility tables is always to udm_district.id."
+sample_queries:
+  - "全市有多少个行政区"
+  - "SHAKHBOUT CITY 在哪个市政区"
+  - "Abu Dhabi City 下面所有行政区"
+sample_district_names:
+  - SHAKHBOUT CITY
+  - YAS ISLAND
+  - KHALIFA CITY
+  - AL BATEEN
+  - AL KHALIDIYAH
+  - MOHAMED BIN ZAYED CITY
+  - AL REEM ISLAND
+  - AL SAADIYAT ISLAND
+  - BANI YAS
+  - AL SHAHAMAH
+  - AL WATHBAH
+  - AL SHAMKHAH
+  - MADINAT AL RIYAD
+  - ZAYED CITY
+  - AL RAHBAH

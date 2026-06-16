@@ -1,0 +1,1 @@
+"""SpatialQA output generators."""

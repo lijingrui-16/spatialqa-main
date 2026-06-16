@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Environment
+.env
+.env copy
+.env.*
+!.env.example
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project
+CLAUDE.md
+*.db
+*.sqlite
+slice.md
+
+# Large data (managed outside git)
+spatialqa/data/
+*.gdb/
+*.dump
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+ssh.config

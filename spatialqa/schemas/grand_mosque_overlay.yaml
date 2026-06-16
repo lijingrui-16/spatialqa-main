@@ -1,0 +1,20 @@
+table: grand_mosque_overlay
+description: 大清真寺保护区 (限高65米)，区内2227栋建筑
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: 记录ID (主键)
+    primary_key: true
+  - name: zone_code
+    type: TEXT
+    description: 保护区编码 (GM)
+  - name: zone_description_en
+    type: TEXT
+    description: 保护区英文名称
+  - name: geom
+    type: GEOMETRY(Polygon, 4326)
+    description: 保护区边界 (WGS84)
+note: 限高65米，真实数据中无 max_height 字段，限高值为已知常量
+sample_queries:
+  - "大清真寺保护区内有哪些违规建筑"

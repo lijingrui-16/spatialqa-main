@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpatialQA — Abu Dhabi Urban Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #0f1117; color: #e4e4e7; height: 100vh; display: flex; flex-direction: column; }
+
+/* Header */
+.header { padding: 12px 24px; background: #16171d; border-bottom: 1px solid #2a2b33; display: flex; align-items: center; gap: 12px; }
+.header h1 { font-size: 16px; font-weight: 600; color: #fff; }
+.header .badge { font-size: 11px; background: #22c55e20; color: #22c55e; padding: 2px 8px; border-radius: 10px; }
+.header .session { margin-left: auto; font-size: 12px; color: #71717a; }
+.new-chat-btn { background: #1e1f26; border: 1px solid #2a2b33; color: #a1a1aa; padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.new-chat-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+
+/* Main layout */
+.main { flex: 1; display: flex; overflow: hidden; }
+
+/* Chat panel */
+.chat-panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #2a2b33; }
+.messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+.msg.user { align-self: flex-end; background: #3b82f6; color: #fff; border-bottom-right-radius: 4px; }
+.msg.assistant { align-self: flex-start; background: #1e1f26; border: 1px solid #2a2b33; border-bottom-left-radius: 4px; }
+.msg.assistant p { margin: 4px 0; }
+.msg.assistant strong { color: #60a5fa; }
+.msg.assistant ul, .msg.assistant ol { padding-left: 20px; }
+.msg-footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid #2a2b33; font-size: 11px; color: #52525b; }
+.msg.tool-info { align-self: flex-start; background: #1a1b23; border: 1px solid #2a2b33; font-size: 12px; color: #a1a1aa; padding: 6px 12px; border-radius: 8px; }
+.msg.tool-info .tool-name { color: #f59e0b; font-weight: 600; }
+.msg.tool-info.clickable { cursor: pointer; transition: all 0.15s; }
+.msg.tool-info.clickable:hover { border-color: #3b82f6; background: #1e1f26; }
+.msg.tool-info.clickable.selected { border-color: #3b82f6; background: #1a2332; }
+.tool-group { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; }
+.tool-args { color: #52525b; font-size: 11px; margin-left: 4px; }
+.msg.tool-info .tool-name { color: #f59e0b; font-weight: 600; }
+.typing { align-self: flex-start; color: #71717a; font-size: 13px; padding: 8px 14px; }
+.typing::after { content: '...'; animation: dots 1.5s infinite; }
+@keyframes dots { 0%,20%{content:'.'} 40%{content:'..'} 60%,100%{content:'...'} }
+.progress-icon { display: inline-block; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Input */
+.input-bar { padding: 12px 16px; background: #16171d; border-top: 1px solid #2a2b33; display: flex; gap: 8px; }
+.input-bar input { flex: 1; background: #1e1f26; border: 1px solid #2a2b33; color: #e4e4e7; padding: 10px 14px; border-radius: 8px; font-size: 14px; outline: none; }
+.input-bar input:focus { border-color: #3b82f6; }
+.input-bar input::placeholder { color: #52525b; }
+.input-bar button { background: #3b82f6; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 500; }
+.input-bar button:hover { background: #2563eb; }
+.input-bar button:disabled { background: #27272a; color: #52525b; cursor: not-allowed; }
+
+/* Right panel: JSON debug */
+.side-panel { width: 420px; display: flex; flex-direction: column; background: #12131a; }
+.side-header { padding: 12px 16px; border-bottom: 1px solid #2a2b33; }
+.side-header > span { font-size: 13px; color: #a1a1aa; font-weight: 500; }
+.info-row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.info-label { font-size: 11px; color: #52525b; }
+.info-val { font-size: 12px; color: #e4e4e7; font-weight: 600; }
+.json-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.json-tabs { display: flex; border-bottom: 1px solid #2a2b33; }
+.json-tab { background: none; border: none; color: #52525b; padding: 8px 14px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; }
+.json-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+.json-tab:hover { color: #a1a1aa; }
+.json-view { flex: 1; overflow: auto; padding: 12px 16px; margin: 0; font-family: 'SF Mono', monospace; font-size: 11px; color: #a1a1aa; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+
+/* Collapsible JSON tree */
+.json-tree { padding: 12px 16px; overflow: auto; flex: 1; font-family: 'SF Mono', 'Menlo', 'Consolas', monospace; font-size: 11px; line-height: 1.7; }
+.json-tree .jt-key { color: #60a5fa; }
+.json-tree .jt-str { color: #4ade80; }
+.json-tree .jt-num { color: #f59e0b; }
+.json-tree .jt-bool { color: #c084fc; }
+.json-tree .jt-null { color: #71717a; font-style: italic; }
+.json-tree .jt-toggle { cursor: pointer; user-select: none; color: #e4e4e7; display: inline; }
+.json-tree .jt-toggle:hover { color: #3b82f6; }
+.json-tree .jt-arrow { display: inline-block; width: 14px; text-align: center; font-size: 9px; color: #52525b; transition: transform 0.15s; margin-right: 2px; }
+.json-tree .jt-toggle.open > .jt-arrow { transform: rotate(90deg); color: #71717a; }
+.json-tree .jt-children { padding-left: 16px; border-left: 1px solid #2a2b33; margin-left: 7px; }
+.json-tree .jt-children.collapsed { display: none; }
+.json-tree .jt-preview { color: #52525b; font-size: 10px; }
+.json-tree .jt-bracket { color: #52525b; }
+.json-tree .jt-comma { color: #3f3f46; }
+.json-tree .jt-leaf { padding-left: 16px; }
+
+/* Tool detail in side panel */
+.tool-detail { padding: 12px 16px; }
+.tool-detail h3 { font-size: 13px; color: #f59e0b; margin-bottom: 8px; }
+.tool-detail .td-section { margin-bottom: 12px; }
+.tool-detail .td-label { font-size: 11px; color: #52525b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.tool-detail .td-count { font-size: 12px; color: #22c55e; font-weight: 600; }
+
+/* Inline chart in chat */
+.msg.chart-msg { align-self: flex-start; background: #1e1f26; border: 1px solid #2a2b33; border-radius: 12px; padding: 8px; width: 85%; }
+.inline-chart { width: 100%; height: 260px; }
+
+/* Info cards (removed — now in side header) */
+
+/* Suggested questions */
+.suggestions { padding: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.suggestions button { background: #1e1f26; border: 1px solid #2a2b33; color: #a1a1aa; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+.suggestions button:hover { border-color: #3b82f6; color: #3b82f6; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2b33; border-radius: 3px; }
+
+@media (max-width: 900px) { .side-panel { display: none; } }
+
+/* Auth modal */
+.auth-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.auth-modal { background: #1e1f26; border: 1px solid #2a2b33; border-radius: 16px; padding: 32px; width: 380px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.auth-modal h2 { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.auth-modal p { font-size: 13px; color: #71717a; margin-bottom: 20px; }
+.auth-modal input { width: 100%; background: #12131a; border: 1px solid #2a2b33; color: #e4e4e7; padding: 12px 14px; border-radius: 10px; font-size: 14px; outline: none; font-family: 'SF Mono', monospace; letter-spacing: 0.5px; transition: border-color .2s; }
+.auth-modal input:focus { border-color: #3b82f6; }
+.auth-modal input::placeholder { color: #3f3f46; }
+.auth-modal .auth-error { color: #ef4444; font-size: 12px; margin-top: 8px; display: none; }
+.auth-modal .auth-actions { display: flex; gap: 10px; margin-top: 20px; }
+.auth-modal button { flex: 1; padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all .15s; }
+.auth-modal .btn-primary { background: #3b82f6; color: #fff; }
+.auth-modal .btn-primary:hover { background: #2563eb; }
+.auth-modal .btn-secondary { background: #27272a; color: #a1a1aa; }
+.auth-modal .btn-secondary:hover { background: #2a2b33; color: #e4e4e7; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏗️ SpatialQA</h1>
+  <span class="badge">● Live</span>
+  <button class="new-chat-btn" onclick="newChat()" title="New conversation">+ New Chat</button>
+  <span class="session" id="sessionId"></span>
+</div>
+
+<div class="main">
+  <div class="chat-panel">
+    <div class="messages" id="messages">
+      <div class="suggestions" id="suggestions">
+        <button onclick="ask(this.textContent)">全市200米以上的楼有哪些</button>
+        <button onclick="ask(this.textContent)">大清真寺保护区内违规建筑</button>
+        <button onclick="ask(this.textContent)">距公交站400米外的住宅区</button>
+        <button onclick="ask(this.textContent)">五大投资区域开发完成度排名</button>
+        <button onclick="ask(this.textContent)">全市有多少座清真寺</button>
+        <button onclick="ask(this.textContent)">全市公立医院有哪些</button>
+      </div>
+    </div>
+    <div class="input-bar">
+      <input type="text" id="input" placeholder="Ask about Abu Dhabi urban data..." autofocus
+             onkeydown="if(event.key==='Enter')send()">
+      <button id="sendBtn" onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <div class="side-panel">
+    <div class="side-header">
+      <span>🔧 Debug Panel</span>
+      <div class="info-row">
+        <span class="info-label">Time</span>
+        <span class="info-val" id="respTime">—</span>
+        <span class="info-label" style="margin-left:12px">Tool</span>
+        <span class="info-val" id="toolUsed">—</span>
+      </div>
+    </div>
+    <div class="json-container">
+      <div class="json-tabs">
+        <button class="json-tab active" data-tab="tool_detail" onclick="showTab('tool_detail')">Tool Detail</button>
+        <button class="json-tab" data-tab="thinking" onclick="showTab('thinking')">Thinking</button>
+        <button class="json-tab" data-tab="raw" onclick="showTab('raw')">Response</button>
+        <button class="json-tab" data-tab="ui_actions" onclick="showTab('ui_actions')">UI Actions</button>
+        <button class="json-tab" data-tab="chart_json" onclick="showTab('chart_json')">Chart JSON</button>
+      </div>
+      <div class="json-tree" id="jsonTree" style="display:none"></div>
+      <pre class="json-view" id="jsonView">// Click a tool call to see details</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessionId = null;
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+let lastResponse = null;
+let activeTab = 'tool_detail';
+let inlineCharts = [];
+let selectedToolIdx = 0;
+
+// --- API Key ---
+function getApiKey() {
+  return localStorage.getItem('spatialqa_api_key') || '';
+}
+
+function promptApiKey() {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'auth-overlay';
+    overlay.innerHTML = `
+      <div class="auth-modal">
+        <h2>🔐 Authentication</h2>
+        <p>Enter your API Key to access SpatialQA</p>
+        <input type="password" id="authKeyInput" placeholder="polly-spatial-xxxxxxxx" autocomplete="off" spellcheck="false">
+        <div class="auth-error" id="authError">Please enter a valid API key</div>
+        <div class="auth-actions">
+          <button class="btn-secondary" id="authCancel">Cancel</button>
+          <button class="btn-primary" id="authSubmit">Connect</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+
+    const inp = overlay.querySelector('#authKeyInput');
+    const errEl = overlay.querySelector('#authError');
+    inp.focus();
+
+    function submit() {
+      const key = inp.value.trim();
+      if (!key) { errEl.style.display = 'block'; inp.focus(); return; }
+      localStorage.setItem('spatialqa_api_key', key);
+      overlay.remove();
+      resolve(key);
+    }
+    function cancel() { overlay.remove(); resolve(''); }
+
+    overlay.querySelector('#authSubmit').onclick = submit;
+    overlay.querySelector('#authCancel').onclick = cancel;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') cancel(); };
+  });
+}
+
+function authHeaders() {
+  const key = getApiKey();
+  const h = { 'Content-Type': 'application/json' };
+  if (key) h['Authorization'] = 'Bearer ' + key;
+  return h;
+}
+
+// Auto-prompt for API Key on page load if not set
+(async function checkAuth() {
+  if (!getApiKey()) {
+    await promptApiKey();
+  }
+})();
+
+const SUGGESTIONS_HTML = `<div class="suggestions" id="suggestions">
+  <button onclick="ask(this.textContent)">全市200米以上的楼有哪些</button>
+  <button onclick="ask(this.textContent)">大清真寺保护区内违规建筑</button>
+  <button onclick="ask(this.textContent)">距公交站400米外的住宅区</button>
+  <button onclick="ask(this.textContent)">五大投资区域开发完成度排名</button>
+  <button onclick="ask(this.textContent)">全市有多少座清真寺</button>
+  <button onclick="ask(this.textContent)">全市公立医院有哪些</button>
+</div>`;
+
+function newChat() {
+  sessionId = null;
+  messagesEl.innerHTML = SUGGESTIONS_HTML;
+  document.getElementById('sessionId').textContent = '';
+  document.getElementById('respTime').textContent = '—';
+  document.getElementById('toolUsed').textContent = '—';
+  document.getElementById('jsonView').textContent = '// Click a tool call to see details';
+  document.getElementById('jsonTree').style.display = 'none';
+  document.getElementById('jsonView').style.display = 'block';
+  lastResponse = null;
+  selectedToolIdx = 0;
+  inlineCharts.forEach(c => c.dispose());
+  inlineCharts = [];
+  inputEl.focus();
+}
+
+function ask(text) { inputEl.value = text; send(); }
+
+async function send() {
+  const msg = inputEl.value.trim();
+  if (!msg) return;
+  inputEl.value = '';
+  sendBtn.disabled = true;
+
+  const sug = document.getElementById('suggestions');
+  if (sug) sug.remove();
+
+  addMsg(msg, 'user');
+
+  // Progress indicator
+  const progress = document.createElement('div');
+  progress.className = 'msg tool-info';
+  progress.innerHTML = '<span class="progress-icon">🤔</span> Processing request...';
+  messagesEl.appendChild(progress);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  const t0 = performance.now();
+
+  try {
+    const data = await sendStream(msg, t0, progress);
+
+    // Store response and show first tool detail
+    lastResponse = data;
+    selectedToolIdx = 0;
+    showTab(activeTab);
+
+  } catch (err) {
+    progress.remove();
+    addMsg(`❌ Error: ${err.message}`, 'assistant');
+  }
+
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+
+async function sendStream(msg, t0, progressEl) {
+  const resp = await fetch('/chat', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ message: msg, session_id: sessionId, stream: true })
+  });
+
+  if (resp.status === 401) {
+    const key = await promptApiKey();
+    if (!key) throw new Error('Authentication cancelled');
+    // Retry with new key
+    const resp2 = await fetch('/chat', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ message: msg, session_id: sessionId, stream: true })
+    });
+    if (resp2.status === 401) {
+      localStorage.removeItem('spatialqa_api_key');
+      throw new Error('Invalid API Key');
+    }
+    if (!resp2.ok) throw new Error(`HTTP ${resp2.status}`);
+    return _processStream(resp2, t0, progressEl);
+  }
+
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  return _processStream(resp, t0, progressEl);
+}
+
+async function _processStream(resp, t0, progressEl) {
+  if (!resp.body) {
+    throw new Error('Streaming response body is empty');
+  }
+
+  const data = {
+    answer: '',
+    chart_option: null,
+    geojson: null,
+    scene_control: [],
+    ui_actions: null,
+    session_id: sessionId,
+    tool_calls: [],
+    tool_results: [],
+    thinking_trace: [],
+  };
+
+  let toolGroup = null;
+  let thoughtShown = false;
+  let thoughtEl = null;
+  let assistantMounted = false;
+
+  const assistantEl = document.createElement('div');
+  assistantEl.className = 'msg assistant';
+  assistantEl.innerHTML = '<span style="color:#71717a">Streaming response...</span>';
+
+  const ensureToolGroup = () => {
+    if (!toolGroup) {
+      toolGroup = document.createElement('div');
+      toolGroup.className = 'tool-group';
+      messagesEl.appendChild(toolGroup);
+    }
+    return toolGroup;
+  };
+
+  const maybeShowThinkingCard = () => {
+    if (data.thinking_trace.length <= 0) return;
+    const text = `🧠 Thinking trace captured: ${data.thinking_trace.length} step${data.thinking_trace.length > 1 ? 's' : ''} (click to inspect)`;
+    if (!thoughtShown) {
+      thoughtEl = document.createElement('div');
+      thoughtEl.className = 'msg tool-info clickable';
+      thoughtEl.innerHTML = text;
+      thoughtEl.onclick = () => {
+        document.querySelectorAll('.msg.tool-info.clickable').forEach(e => e.classList.remove('selected'));
+        showTab('thinking');
+      };
+      messagesEl.appendChild(thoughtEl);
+      thoughtShown = true;
+    } else if (thoughtEl) {
+      thoughtEl.innerHTML = text;
+    }
+  };
+
+  const mountAssistantIfNeeded = () => {
+    if (assistantMounted) return;
+    if (toolGroup) {
+      toolGroup.insertAdjacentElement('afterend', assistantEl);
+    } else if (thoughtEl) {
+      thoughtEl.insertAdjacentElement('afterend', assistantEl);
+    } else {
+      messagesEl.appendChild(assistantEl);
+    }
+    assistantMounted = true;
+  };
+
+  const updateAssistant = () => {
+    mountAssistantIfNeeded();
+    assistantEl.innerHTML = marked.parse(data.answer || 'No response');
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+
+  const applyEvent = (event, rawData) => {
+    let parsed = null;
+    if (rawData && rawData.trim() && event !== 'answer') {
+      try {
+        parsed = JSON.parse(rawData);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    if (event === 'tool_call' && parsed) {
+      data.tool_calls.push(parsed);
+      const idx = data.tool_calls.length - 1;
+      const el = document.createElement('div');
+      el.className = 'msg tool-info clickable';
+      const argStr = summarizeArgs(parsed.arguments);
+      el.innerHTML = `<span class="tool-name">🔧 ${parsed.name}</span><span class="tool-args">${argStr}</span>`;
+      el.onclick = () => selectTool(idx, el);
+      if (idx === 0) el.classList.add('selected');
+      ensureToolGroup().appendChild(el);
+      document.getElementById('toolUsed').textContent = data.tool_calls.map(t => t.name).join(', ');
+    } else if (event === 'tool_result' && parsed) {
+      data.tool_results.push(parsed);
+    } else if (event === 'thinking' && parsed) {
+      data.thinking_trace.push(parsed);
+      maybeShowThinkingCard();
+    } else if (event === 'answer') {
+      data.answer += rawData || '';
+      updateAssistant();
+    } else if (event === 'chart' && parsed) {
+      data.chart_option = parsed;
+    } else if (event === 'geojson' && parsed) {
+      data.geojson = parsed;
+    } else if (event === 'scene_control' && parsed) {
+      data.scene_control = parsed;
+    } else if (event === 'ui_actions' && parsed) {
+      data.ui_actions = parsed;
+    } else if (event === 'done' && parsed) {
+      if (parsed.session_id) data.session_id = parsed.session_id;
+    }
+  };
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split(/\r?\n\r?\n/);
+    buffer = frames.pop() || '';
+
+    for (const frame of frames) {
+      if (!frame.trim()) continue;
+      let event = 'message';
+      const dataLines = [];
+
+      for (const line of frame.split(/\r?\n/)) {
+        if (line.startsWith('event:')) {
+          event = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trimStart());
+        }
+      }
+
+      applyEvent(event, dataLines.join('\n'));
+    }
+  }
+
+  if (buffer.trim()) {
+    let event = 'message';
+    const dataLines = [];
+    for (const line of buffer.split(/\r?\n/)) {
+      if (line.startsWith('event:')) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trimStart());
+      }
+    }
+    applyEvent(event, dataLines.join('\n'));
+  }
+
+  progressEl.remove();
+
+  sessionId = data.session_id || sessionId;
+  const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+  document.getElementById('sessionId').textContent = `Session: ${sessionId || ''}`;
+  document.getElementById('respTime').textContent = `${elapsed}s`;
+
+  maybeShowThinkingCard();
+
+  mountAssistantIfNeeded();
+  const toolCount = data.tool_calls.length > 0 ? ` · ${data.tool_calls.length} tool call${data.tool_calls.length > 1 ? 's' : ''}` : '';
+  assistantEl.innerHTML = marked.parse(data.answer || 'No response') + `<div class="msg-footer"><span>⏱ ${elapsed}s${toolCount}</span></div>`;
+  assistantEl.style.cursor = 'pointer';
+  assistantEl.onclick = () => showTab('raw');
+
+  if (data.chart_option) {
+    renderInlineChart(data.chart_option);
+  }
+
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return data;
+}
+
+function summarizeArgs(args) {
+  if (!args) return '';
+  const parts = [];
+  for (const [k, v] of Object.entries(args)) {
+    if (k === 'sql') { parts.push(`sql="${String(v).substring(0, 40)}…"`); continue; }
+    if (k === 'explanation') continue;
+    parts.push(`${k}=${JSON.stringify(v)}`);
+  }
+  return parts.length ? `(${parts.join(', ')})` : '';
+}
+
+function selectTool(idx, el) {
+  selectedToolIdx = idx;
+  document.querySelectorAll('.msg.tool-info.clickable').forEach(e => e.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  showTab('tool_detail');
+}
+
+function addMsg(content, type, isHtml = false) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  if (isHtml) div.innerHTML = content;
+  else if (type === 'tool-info') div.innerHTML = content;
+  else div.textContent = content;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function renderInlineChart(option) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'msg chart-msg';
+  wrapper.style.cursor = 'pointer';
+  wrapper.onclick = () => showTab('chart_json');
+  const chartDiv = document.createElement('div');
+  chartDiv.className = 'inline-chart';
+  wrapper.appendChild(chartDiv);
+  messagesEl.appendChild(wrapper);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  const c = echarts.init(chartDiv, 'dark');
+  option.backgroundColor = 'transparent';
+  if (option.title) option.title.textStyle = { color: '#e4e4e7', fontSize: 13 };
+  // Truncate long X-axis labels
+  if (option.xAxis && option.xAxis.data) {
+    option.xAxis.data = option.xAxis.data.map(l => String(l).length > 15 ? String(l).substring(0, 14) + '…' : l);
+    if (!option.xAxis.axisLabel) option.xAxis.axisLabel = {};
+    option.xAxis.axisLabel.rotate = option.xAxis.data.length > 8 ? 35 : 0;
+    option.xAxis.axisLabel.fontSize = 10;
+  }
+  c.setOption(option, true);
+  inlineCharts.push(c);
+}
+
+// ---- JSON Tree (collapsible) ----
+function renderJsonTree(data, container) {
+  container.innerHTML = '';
+  container.appendChild(buildNode(data, '', true));
+}
+
+function buildNode(val, key, isRoot) {
+  const wrap = document.createElement('div');
+  const keyHtml = (key !== null && key !== undefined && key !== '') ? `<span class="jt-key">"${esc(key)}"</span>: ` : '';
+
+  if (val === null || val === undefined) {
+    wrap.className = 'jt-leaf';
+    wrap.innerHTML = keyHtml + '<span class="jt-null">null</span>';
+    return wrap;
+  }
+  if (typeof val === 'string') {
+    wrap.className = 'jt-leaf';
+    const display = val.length > 100 ? esc(val.substring(0, 100)) + '…' : esc(val);
+    wrap.innerHTML = keyHtml + `<span class="jt-str">"${display}"</span>`;
+    return wrap;
+  }
+  if (typeof val === 'number') {
+    wrap.className = 'jt-leaf';
+    wrap.innerHTML = keyHtml + `<span class="jt-num">${val}</span>`;
+    return wrap;
+  }
+  if (typeof val === 'boolean') {
+    wrap.className = 'jt-leaf';
+    wrap.innerHTML = keyHtml + `<span class="jt-bool">${val}</span>`;
+    return wrap;
+  }
+
+  const isArr = Array.isArray(val);
+  const entries = isArr ? val.map((v, i) => [i, v]) : Object.entries(val);
+  const bracket = isArr ? ['[', ']'] : ['{', '}'];
+
+  let preview;
+  if (isArr) {
+    preview = `${val.length} item${val.length !== 1 ? 's' : ''}`;
+  } else {
+    const kvPairs = Object.entries(val).slice(0, 3).map(([pk, pv]) => {
+      if (pv === null) return `${pk}: null`;
+      if (typeof pv === 'string') return `${pk}: "${pv.length > 16 ? pv.substring(0, 16) + '…' : pv}"`;
+      if (typeof pv === 'number' || typeof pv === 'boolean') return `${pk}: ${pv}`;
+      if (Array.isArray(pv)) return `${pk}: [${pv.length}]`;
+      return `${pk}: {…}`;
+    });
+    preview = kvPairs.join(', ') + (Object.keys(val).length > 3 ? ', …' : '');
+  }
+
+  const defaultOpen = isRoot || (!isArr && entries.length <= 5) || (isArr && entries.length <= 3);
+
+  const toggle = document.createElement('span');
+  toggle.className = 'jt-toggle' + (defaultOpen ? ' open' : '');
+  toggle.innerHTML = `<span class="jt-arrow">▶</span>${keyHtml}<span class="jt-bracket">${bracket[0]}</span> <span class="jt-preview">${defaultOpen ? '' : esc(preview)}</span>`;
+
+  const children = document.createElement('div');
+  children.className = 'jt-children' + (defaultOpen ? '' : ' collapsed');
+
+  let built = defaultOpen;
+  toggle.onclick = (e) => {
+    e.stopPropagation();
+    toggle.classList.toggle('open');
+    children.classList.toggle('collapsed');
+    const prev = toggle.querySelector('.jt-preview');
+    if (prev) prev.textContent = children.classList.contains('collapsed') ? preview : '';
+    if (!built) {
+      entries.forEach(([k, v]) => children.appendChild(buildNode(v, k, false)));
+      built = true;
+    }
+  };
+
+  if (defaultOpen) {
+    entries.forEach(([k, v]) => children.appendChild(buildNode(v, k, false)));
+  }
+
+  const closing = document.createElement('div');
+  closing.className = 'jt-leaf';
+  closing.innerHTML = `<span class="jt-bracket">${bracket[1]}</span>`;
+
+  wrap.appendChild(toggle);
+  wrap.appendChild(children);
+  wrap.appendChild(closing);
+  return wrap;
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ---- Tab switching ----
+function showTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.json-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  const view = document.getElementById('jsonView');
+  const tree = document.getElementById('jsonTree');
+
+  if (tab === 'tool_detail') {
+    view.style.display = 'none';
+    tree.style.display = 'block';
+    if (lastResponse && lastResponse.tool_calls && lastResponse.tool_calls.length > 0) {
+      const tc = lastResponse.tool_calls[selectedToolIdx] || lastResponse.tool_calls[0];
+      const detail = { name: tc.name, arguments: tc.arguments };
+      // Find matching tool_result if available
+      if (lastResponse.tool_results && lastResponse.tool_results[selectedToolIdx]) {
+        detail.result = lastResponse.tool_results[selectedToolIdx];
+      }
+      renderJsonTree(detail, tree);
+    } else {
+      tree.innerHTML = '<div style="color:#52525b;padding:12px">// No tool calls in this response</div>';
+    }
+  } else {
+    // All other tabs also use JSON tree for consistency
+    view.style.display = 'none';
+    tree.style.display = 'block';
+    if (!lastResponse) { tree.innerHTML = '<div style="color:#52525b;padding:12px">// Send a question to see output</div>'; return; }
+    let data;
+    if (tab === 'thinking') {
+      data = lastResponse.thinking_trace || [];
+    } else if (tab === 'raw') {
+      const { answer, ...rest } = lastResponse;
+      data = rest;
+    } else if (tab === 'ui_actions') {
+      data = lastResponse.ui_actions || {};
+    } else {
+      data = lastResponse.chart_option || null;
+    }
+    if (data) {
+      renderJsonTree(data, tree);
+    } else {
+      tree.innerHTML = '<div style="color:#52525b;padding:12px">// No data</div>';
+    }
+  }
+}
+
+window.addEventListener('resize', () => { inlineCharts.forEach(c => c.resize()); });
+</script>
+</body>
+</html>

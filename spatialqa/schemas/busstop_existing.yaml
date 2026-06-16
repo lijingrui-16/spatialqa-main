@@ -1,0 +1,32 @@
+table: busstop_existing
+description: 现有公交站 (Existing Bus Stops)，3337 个，含英文/阿文名称和坐标
+database: postgis
+note: "SRID 32640 (UTM 40N). 空间查询用 ST_Transform(geometry, 4326) 转 WGS84"
+columns:
+  - name: gid
+    type: INTEGER
+    description: 记录 ID (主键)
+    primary_key: true
+  - name: name
+    type: TEXT
+    description: 站点英文名称
+  - name: name_ar
+    type: TEXT
+    description: 站点阿文名称
+  - name: code
+    type: TEXT
+    description: 站点编号
+  - name: longitude
+    type: FLOAT
+    description: 经度 (WGS84)
+  - name: latitude
+    type: FLOAT
+    description: 纬度 (WGS84)
+  - name: geometry
+    type: GEOMETRY(Point, 32640)
+    description: 空间坐标 (UTM 40N)
+join_hints:
+  - "There is NO district name column on this table. If a liv_district_id column exists, it FKs to udm_district.id (NOT districtid). To filter by district name reliably, use spatial join: ST_Contains(udm_district.geom, ST_Transform(busstop_existing.geometry, 4326))"
+sample_queries:
+  - "全市有多少个公交站"
+  - "Mohammed Bin Zayed City 附近的公交站"

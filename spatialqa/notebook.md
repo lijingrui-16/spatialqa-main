@@ -1,0 +1,1 @@
+[{'type': 'function', 'function': {...}}, {'type': 'function', 'function': {...}}, {'type': 'function', 'function': {...}}, {'type': 'function', 'function': {...}}, {'type': 'function', 'function': {...}}, {'type': 'function', 'function': {...}}]

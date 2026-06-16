@@ -1,0 +1,32 @@
+table: district_overview_scores
+description: 行政区宜居评分总览 (160 个区，49 个评分维度)，无几何
+database: postgis
+columns:
+  - name: municipalityeng
+    type: TEXT
+    description: 市政名称 (ADM/AAM/WRM)
+  - name: districteng
+    type: TEXT
+    description: 行政区英文名
+  - name: safety_security_domain_existing
+    type: FLOAT
+    description: 安全领域评分 (现有)
+  - name: culture_literature_domain_exist
+    type: FLOAT
+    description: 文化领域评分 (现有)
+  - name: education_domain_existing
+    type: FLOAT
+    description: 教育领域评分 (现有)
+  - name: health_wellbeing_domain_existin
+    type: FLOAT
+    description: 健康领域评分 (现有)
+  - name: infrastructure_domain_existing
+    type: FLOAT
+    description: 基础设施领域评分 (现有)
+  - name: overall_score_existing
+    type: FLOAT
+    description: 综合宜居评分 (现有)
+sample_queries:
+  - "各区域宜居评分排名"
+  - "Al Bateen 的教育评分是多少"
+  - "哪个区域安全评分最高"

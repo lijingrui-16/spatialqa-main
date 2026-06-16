@@ -1,0 +1,22 @@
+table: bus_stop
+description: 公交站点 (3,338 个)，含英文/阿文名称和坐标 (SRID 4326)
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: 站点唯一标识 (主键)
+    primary_key: true
+  - name: name
+    type: TEXT
+    description: 站点英文名称
+  - name: name_ar
+    type: TEXT
+    description: 站点阿文名称
+  - name: code
+    type: TEXT
+    description: 站点编号
+  - name: geom
+    type: GEOMETRY(Point, 4326)
+    description: 站点坐标 (WGS84)
+sample_queries:
+  - "距公交站400米外的住宅区"

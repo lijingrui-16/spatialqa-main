@@ -1,0 +1,29 @@
+table: udm_investmentareas
+description: 投资区域 (47 个)，含名称、面积、市政归属
+database: postgis
+columns:
+  - name: id
+    type: INTEGER
+    description: 区域唯一标识 (主键)
+    primary_key: true
+  - name: name
+    type: TEXT
+    description: 区域英文名称
+  - name: name_ar
+    type: TEXT
+    description: 区域阿文名称
+  - name: municipality
+    type: TEXT
+    description: 所属市政
+  - name: area_km2
+    type: FLOAT
+    description: 区域面积 (平方公里)
+  - name: percentage
+    type: FLOAT
+    description: 开发完成百分比
+  - name: geom
+    type: GEOMETRY(Polygon, 4326)
+    description: 区域边界 (WGS84)
+sample_queries:
+  - "投资区域开发完成度排名"
+  - "面积最大的投资区域"
